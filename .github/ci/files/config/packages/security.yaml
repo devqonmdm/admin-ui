@@ -1,0 +1,60 @@
+security:
+    enable_authenticator_manager: true
+
+    providers:
+        devqon_admin:
+            id: Devqon\Bundle\AdminBundle\Security\User\UserProvider
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
+        # DevQon WebDAV HTTP basic // DO NOT CHANGE!
+        devqon_admin_webdav:
+            pattern: ^/admin/asset/webdav
+            provider: devqon_admin
+            http_basic: ~
+
+        # DevQon admin form login // DO NOT CHANGE!
+        devqon_admin:
+            pattern: ^/admin(/.*)?$
+            user_checker: Devqon\Bundle\AdminBundle\Security\User\UserChecker
+            provider: devqon_admin
+            login_throttling:
+                max_attempts: 3
+                interval: '5 minutes'
+            logout:
+                path: devqon_admin_logout
+                target: devqon_admin_login
+            form_login:
+                default_target_path: devqon_admin_index
+                always_use_default_target_path: true
+                login_path: devqon_admin_login
+                check_path: devqon_admin_login_check
+                username_parameter: username
+                password_parameter: password
+            custom_authenticators:
+                - Devqon\Bundle\AdminBundle\Security\Authenticator\AdminTokenAuthenticator
+            two_factor:
+                auth_form_path: /admin/login/2fa                   # Path or route name of the two-factor form
+                check_path: /admin/login/2fa-verify                # Path or route name of the two-factor code check
+                default_target_path: /admin            # Where to redirect by default after successful authentication
+                always_use_default_target_path: false  # If it should always redirect to default_target_path
+                auth_code_parameter_name: _auth_code   # Name of the parameter for the two-factor authentication code
+                trusted_parameter_name: _trusted       # Name of the parameter for the trusted device option
+                multi_factor: false                    # If ALL active two-factor methods need to be fulfilled (multi-factor authentication)
+
+    access_control:
+        # DevQon admin ACl  // DO NOT CHANGE!
+        - { path: ^/admin/settings/display-custom-logo, roles: PUBLIC_ACCESS }
+        - { path: ^/admin/login/2fa-verify, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+        - { path: ^/admin/login/2fa-setup, roles: ROLE_DEVQON_USER }
+        - { path: ^/admin/login/2fa, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+        - { path: ^/admin/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/admin/login/(login|lostpassword|deeplink|csrf-token|legal)$, roles: PUBLIC_ACCESS }
+        - { path: ^/admin, roles: ROLE_DEVQON_USER }
+
+    role_hierarchy:
+        # DevQon admin  // DO NOT CHANGE!
+        ROLE_DEVQON_ADMIN: [ROLE_DEVQON_USER]

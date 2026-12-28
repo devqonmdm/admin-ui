@@ -1,0 +1,4 @@
+security:
+  providers:
+    devqon_admin:
+      id: Devqon\Security\User\UserProvider

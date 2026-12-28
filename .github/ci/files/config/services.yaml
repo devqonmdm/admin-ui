@@ -1,0 +1,84 @@
+parameters:
+    secret: ThisTokenIsNotSoSecretChangeIt
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    #
+    # CONTROLLERS
+    #
+
+    # auto-register all controllers as services
+    Devqon\Bundle\AdminBundle\Controller\:
+        resource: '../src/Controller'
+        public: true
+        tags: ['controller.service_arguments']
+
+    #
+    # TRANSLATIONS
+    #
+
+    Devqon\Bundle\AdminBundle\Translation\AdminUserTranslator: ~
+
+    #
+    # GDPR Services
+    #
+
+    # Tagged data providers will be injected from compiler pass
+    Devqon\Bundle\AdminBundle\GDPR\DataProvider\Manager: ~
+
+    # Providers implementing DataProviderInterface will be auto-tagged via autoconfiguration
+    Devqon\Bundle\AdminBundle\GDPR\DataProvider\DataObjects:
+        arguments:
+            $config: '%devqon.gdpr-data-extrator.dataobjects%'
+
+    Devqon\Bundle\AdminBundle\GDPR\DataProvider\Assets:
+        arguments:
+            $config: '%devqon.gdpr-data-extrator.assets%'
+
+    Devqon\Bundle\AdminBundle\GDPR\DataProvider\SentMail: ~
+    Devqon\Bundle\AdminBundle\GDPR\DataProvider\DevqonUsers:
+        arguments:
+            $logsDir: '%kernel.logs_dir%'
+
+
+    #
+    # Grid Helper Service
+    #
+
+    Devqon\Bundle\AdminBundle\Helper\GridHelperService: ~
+
+
+    #
+    # Default Preview Generator
+    #
+
+    Devqon\Model\DataObject\ClassDefinition\PreviewGeneratorInterface:
+        class: Devqon\Bundle\AdminBundle\Service\PreviewGenerator
+
+    #
+    # Twig Extensions
+    #
+
+    Devqon\Twig\Extension\AdminExtension: ~
+    
+    Devqon\Bundle\AdminBundle\Twig\Extension\AdminExtension: ~
+
+    #
+    # Workflows
+    #
+    
+    Devqon\Bundle\AdminBundle\Service\Workflow\ActionsButtonService: ~
+
+    #
+    # Admin Config Services
+    #
+    Devqon\Bundle\AdminBundle\System\AdminConfig: ~
+
+    #
+    # Element Services
+    #
+    Devqon\Bundle\AdminBundle\Service\ElementServiceInterface:
+        class: Devqon\Bundle\AdminBundle\Service\ElementService

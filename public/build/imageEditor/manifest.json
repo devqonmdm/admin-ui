@@ -1,0 +1,4 @@
+{
+  "AdminBundle/build/imageEditor.js": "/bundles/devqonadmin/build/imageEditor/imageEditor.js",
+  "AdminBundle/build/runtime.js": "/bundles/devqonadmin/build/imageEditor/runtime.js"
+}

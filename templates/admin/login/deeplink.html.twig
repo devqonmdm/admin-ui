@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <script src="/bundles/devqonadmin/js/devqon/common.js"></script>
+        <script src="/bundles/devqonadmin/js/devqon/functions.js"></script>
+        <script src="/bundles/devqonadmin/js/devqon/helpers.js"></script>
+        <script {{ devqon_csp.getNonceHtmlAttribute()|raw }}>
+            {% if tab %}
+                devqon.helpers.clearOpenTab();
+                devqon.helpers.rememberOpenTab("{{ tab }}", true);
+            {% endif %}
+            window.location.href = "{{ redirect | raw }}";
+        </script>
+    </head>
+    <body>
+    </body>
+</html>

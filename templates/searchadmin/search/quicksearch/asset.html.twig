@@ -1,0 +1,22 @@
+{# @var $element \Devqon\Model\Asset\Image|\Devqon\Model\Asset\Document|\Devqon\Model\Asset\Video #}
+{% set previewImage = null %}
+{% set params = { 'id': element.id, 'treepreview': true } %}
+
+{% if element is instanceof('\\Devqon\\Model\\Asset\\Image') %}
+    {% set previewImage = path('devqon_admin_asset_getimagethumbnail', params) %}
+{% elseif element is instanceof('\\Devqon\\Model\\Asset\\Video') and devqon_video_is_available() %}
+    {% set previewImage = path('devqon_admin_asset_getvideothumbnail', params) %}
+{% elseif element is instanceof('\\Devqon\\Model\\Asset\\Document') and devqon_document_is_available() %}
+    {% set previewImage = path('devqon_admin_asset_getdocumentthumbnail', params) %}
+{% endif %}
+
+{% if previewImage is defined %}
+    <div class="full-preview">
+        <img src="{{ previewImage }}" onload="this.parentNode.className += ' complete';">
+        {% include '@DevqonAdmin/searchadmin/search/quicksearch/info_table.html.twig' with {'element': element} %}
+    </div>
+{% else %}
+    <div class="mega-icon {{ iconCls }}"></div>
+    {% include '@DevqonAdmin/searchadmin/search/quicksearch/info_table.html.twig' with {'element': element} %}
+{% endif %}
+

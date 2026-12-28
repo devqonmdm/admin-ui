@@ -1,0 +1,18 @@
+scheb_two_factor:
+    two_factor_condition: Devqon\Bundle\AdminBundle\Security\DevqonUserTwoFactorCondition
+    google:
+        enabled: true                                       # If Google Authenticator should be enabled, default false
+        server_name: DevQon                                # Server name used in QR code
+        issuer: DevQon                                     # Issuer name used in QR code
+
+    security_tokens:
+        - Devqon\Bundle\AdminBundle\Security\Authentication\Token\TwoFactorRequiredToken
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    Devqon\Bundle\AdminBundle\Security\DevqonUserTwoFactorCondition: ~

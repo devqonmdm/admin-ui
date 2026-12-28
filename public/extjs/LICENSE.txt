@@ -1,0 +1,13 @@
+Ext JS 7.0.0, Copyright (c) Sencha Inc.
+
+This folder contains the open source edition of Ext JS. It is used under the
+GNU General Public License version 3 (see gpl-3.0.txt), not under the commercial license of Sencha.
+More information: https://www.sencha.com/legal/open-source-faq/
+
+Readable source code: js/ext-all-debug.js and ext-ux/
+
+Fonts in font/:
+- Open Sans, Copyright (c) 2010-2011 Google Corporation, Apache License 2.0 (licenses/apache-2.0.txt).
+  The fonts were modified: the embed flag was changed.
+- Font Awesome 4.3, Copyright Dave Gandy, and Font Awesome 5.6, Copyright Fonticons, Inc.,
+  SIL Open Font License 1.1 (licenses/font-awesome.txt and licenses/ofl-1.1.txt).

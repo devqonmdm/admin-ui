@@ -1,0 +1,36 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    #
+    # SECURITY
+    #
+
+    # Authenticators for handling admin login and session authentications
+    Devqon\Bundle\AdminBundle\Security\Authenticator\AdminTokenAuthenticator:
+        calls:
+            - [ setLogger, [ '@logger' ] ]
+        tags:
+            - { name: monolog.logger, channel: security }
+
+    Devqon\Bundle\AdminBundle\Security\CsrfProtectionHandler:
+        public: true
+        arguments:
+            - '%devqon_admin.csrf_protection.excluded_routes%'
+            - '@twig'
+        calls:
+            - [setLogger, ['@logger']]
+        tags:
+            - { name: monolog.logger, channel: security }
+
+    Devqon\Bundle\AdminBundle\Security\ContentSecurityPolicyHandler:
+        public: true
+        calls:
+            - [ setLogger, [ '@logger' ] ]
+        tags:
+            - { name: monolog.logger, channel: security }
+
+    devqon_admin_bundle.content_security_policy_handler:
+        alias: Devqon\Bundle\AdminBundle\Security\ContentSecurityPolicyHandler
+        public: true

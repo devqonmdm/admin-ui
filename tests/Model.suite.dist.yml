@@ -1,0 +1,9 @@
+actor: UnitTester
+modules:
+    enabled:
+        - \Devqon\Tests\Support\Helper\ClassManager
+        - Devqon\Tests\Support\Helper\DataType\TestDataHelper
+        - \Devqon\Tests\Support\Helper\Devqon:
+            connect_db: true
+            cache_router: false
+        - \Devqon\Bundle\AdminBundle\Tests\Support\Helper\Model

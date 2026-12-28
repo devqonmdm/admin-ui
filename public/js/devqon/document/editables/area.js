@@ -1,0 +1,57 @@
+/**
+ * DevQon
+ *
+ * This source file is available under the GNU General Public License version 3 (GPLv3).
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ * @license    GPLv3
+ */
+
+devqon.registerNS("devqon.document.editables.area");
+/**
+ * @private
+ */
+devqon.document.editables.area = Class.create(devqon.document.area_abstract, {
+
+    initialize: function($super, id, name, config, data, inherited) {
+        $super(id, name, config, data, inherited);
+
+        this.datax = data ?? {};
+
+        //editable dialog box button
+        try {
+            var dialogBoxDiv = Ext.get(id).query('.devqon_area_dialog[data-name="' + this.name + '"]')[0];
+            if (dialogBoxDiv) {
+                var dialogBoxButton = new Ext.Button({
+                    cls: "devqon_block_button_dialog",
+                    iconCls: "devqon_icon_white_edit",
+                    listeners: {
+                        "click": this.openEditableDialogBox.bind(this, Ext.get(id), dialogBoxDiv)
+                    }
+                });
+                dialogBoxButton.render(dialogBoxDiv);
+            }
+        } catch (e) {
+            console.log(e);
+        }
+
+    },
+
+    setInherited: function ($super, inherited) {
+        // disable masking for this datatype (overwrite), because it's actually not needed, otherwise call $super()
+        this.inherited = inherited;
+    },
+
+    getValue: function () {
+        if(this.config['type'] !== undefined){
+            this.datax['type'] = this.config['type'];
+        }
+
+        return this.datax;
+    },
+
+    getType: function () {
+        return "area";
+    }
+});

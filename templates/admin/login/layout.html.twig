@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Welcome to DevQon!</title>
+
+        <meta charset="UTF-8">
+        <meta name="robots" content="noindex, follow">
+
+        <link rel="icon" type="image/png" href="/bundles/devqonadmin/img/favicon/favicon.png">
+
+        <link rel="stylesheet" href="/bundles/devqonadmin/css/login.css" type="text/css">
+
+        {% for pluginCssPath in pluginCssPaths %}
+            <link rel="stylesheet" type="text/css" href="{{ pluginCssPath }}?_dc={{ 'now'|date('U') }}">
+        {% endfor %}
+    </head>
+    <body class="devqon_version_11 {{ adminSettings['branding']['login_screen_invert_colors'] ? 'inverted' : '' }}">
+        <style>
+            #background {
+                background-image: url("{{ devqon_login_background_image('/bundles/devqonadmin/img/login/background.svg') }}");
+            }
+        </style>
+
+        {% set customColor = adminSettings['branding']['color_login_screen'] %}
+        {% if (customColor is not empty) %}
+        <style>
+            #content button {
+                background: {{ customColor }};
+            }
+
+            #content a {
+                color: {{ customColor }};
+            }
+        </style>
+        {% endif %}
+
+        <div id="logo">
+            <img alt="{{ "DevQon's logotype"|trans([], 'admin') }}" src="{{ path('devqon_settings_display_custom_logo') ~ (adminSettings['branding']['login_screen_invert_colors'] ? '' : '?white=true') }}">
+        </div>
+
+        <div id="content">
+            {{ block('content') }}
+        </div>
+
+        <div id="contentBackground"></div>
+        <div id="background"></div>
+        <div id="footer">
+            &copy; {{ "now"|date("Y") }} DevQon |
+            <a href="https://github.com/devqonmdm/devqonmdm" target="_blank">GitHub</a>
+        </div>
+
+        {% if block('below_footer') is defined %}
+            {{ block('below_footer') }}
+        {% endif %}
+
+    </body>
+</html>

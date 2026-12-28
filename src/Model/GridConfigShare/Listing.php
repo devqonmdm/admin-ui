@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * DevQon
+ *
+ * This source file is available under the GNU General Public License version 3 (GPLv3).
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @license    GPLv3
+ */
+
+namespace Devqon\Bundle\AdminBundle\Model\GridConfigShare;
+
+use Devqon\Bundle\AdminBundle\Model\GridConfigShare;
+use Devqon\Model;
+
+/**
+ * @method GridConfigShare\Listing\Dao getDao()
+ * @method GridConfigShare[] load()
+ * @method GridConfigShare|false current()
+ *
+ * @internal
+ */
+class Listing extends Model\Listing\AbstractListing
+{
+    /**
+     * @return GridConfigShare[]
+     */
+    public function getGridconfigShares(): array
+    {
+        return $this->getData();
+    }
+
+    /**
+     * @param GridConfigShare[]|null $gridconfigShares
+     *
+     * @return $this
+     */
+    public function setGridconfigShares(?array $gridconfigShares): static
+    {
+        return $this->setData($gridconfigShares);
+    }
+}

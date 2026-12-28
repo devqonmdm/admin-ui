@@ -1,0 +1,68 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    #
+    # System Settings
+    #
+
+    Devqon\Bundle\AdminBundle\EventListener\AdminConfigListener: ~
+
+    #
+    # SECURITY
+    #
+
+    Devqon\Bundle\AdminBundle\EventListener\AdminSecurityListener: ~
+
+    Devqon\Bundle\AdminBundle\EventListener\CsrfProtectionListener: ~
+
+    #
+    # EXCEPTION HANDLING
+    #
+
+    Devqon\Bundle\AdminBundle\EventListener\AdminExceptionListener: ~
+
+    #
+    # GRID CONFIG CLEANUP
+    #
+
+    Devqon\Bundle\AdminBundle\EventListener\GridConfigListener: ~
+
+    #
+    # IMPORT CONFIG CLEANUP
+    #
+
+    Devqon\Bundle\AdminBundle\EventListener\ImportConfigListener: ~
+
+    #
+    # MISC
+    #
+
+    Devqon\Bundle\AdminBundle\EventListener\AdminSessionBagListener: ~
+
+    Devqon\Bundle\AdminBundle\EventListener\HttpCacheListener: ~
+
+    Devqon\Bundle\AdminBundle\EventListener\CustomAdminEntryPointCheckListener:
+        arguments: ['%devqon_admin.custom_admin_path_identifier%']
+
+    Devqon\Bundle\AdminBundle\EventListener\UserPerspectiveListener:
+        calls:
+            - [setLogger, ['@logger']]
+        tags:
+            - { name: monolog.logger, channel: admin }
+
+    Devqon\Bundle\AdminBundle\EventListener\UsageStatisticsListener:
+        calls:
+            - [setLogger, [ '@logger' ]]
+        tags:
+            - { name: monolog.logger, channel: admin_statistics }
+
+    Devqon\Bundle\AdminBundle\EventListener\EnablePreviewTimeSliderListener: ~
+
+    #
+    # Workflows
+    #
+
+    Devqon\Bundle\AdminBundle\EventListener\WorkflowManagementListener:
+        public: true # can be disabled

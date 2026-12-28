@@ -1,0 +1,675 @@
+{% set language = app.request.locale %}
+{# @var \Devqon\Security\User\User #}
+{% set userProxy = app.user %}
+{% set user = userProxy.user %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+
+    <link rel="icon" type="image/png" href="/bundles/devqonadmin/img/favicon/favicon.png"/>
+    <meta name="google" value="notranslate">
+
+    <style type="text/css">
+        body {
+            margin: 0;
+            padding: 0;
+            background: #fff;
+        }
+
+        #devqon_loading {
+            margin: 0 auto;
+            width: 300px;
+            padding: 300px 0 0 0;
+            text-align: center;
+        }
+
+        .spinner {
+            margin: 100px auto 0;
+            width: 70px;
+            text-align: center;
+        }
+
+        .spinner > div {
+            width: 18px;
+            height: 18px;
+            background-color: #3d3d3d;
+
+            border-radius: 100%;
+            display: inline-block;
+            -webkit-animation: sk-bouncedelay 1.4s infinite ease-in-out both;
+            animation: sk-bouncedelay 1.4s infinite ease-in-out both;
+        }
+
+        .spinner .bounce1 {
+            -webkit-animation-delay: -0.32s;
+            animation-delay: -0.32s;
+        }
+
+        .spinner .bounce2 {
+            -webkit-animation-delay: -0.16s;
+            animation-delay: -0.16s;
+        }
+
+        @-webkit-keyframes sk-bouncedelay {
+            0%, 80%, 100% {
+                -webkit-transform: scale(0)
+            }
+            40% {
+                -webkit-transform: scale(1.0)
+            }
+        }
+
+        @keyframes sk-bouncedelay {
+            0%, 80%, 100% {
+                -webkit-transform: scale(0);
+                transform: scale(0);
+            }
+            40% {
+                -webkit-transform: scale(1.0);
+                transform: scale(1.0);
+            }
+        }
+
+        #devqon_panel_tabs-body {
+            background-image: url({{ path('devqon_settings_display_custom_logo') }});
+            {% if adminSettings['branding']['color_admin_interface_background']|default(null) is not null %}
+                background-color: {{ adminSettings['branding']['color_admin_interface_background'] }};
+            {% endif %}
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-size: 500px auto;
+        }
+    </style>
+
+    <title>{{ settings.hostname }} :: DevQon</title>
+
+    <script {{ devqon_csp.getNonceHtmlAttribute()|raw }}>
+        var devqon = {}; // namespace
+
+        // hide symfony toolbar by default
+        var symfonyToolbarKey = 'symfony/profiler/toolbar/displayState';
+        if(!window.localStorage.getItem(symfonyToolbarKey)) {
+            window.localStorage.setItem(symfonyToolbarKey, 'none');
+        }
+    </script>
+
+    <script src="{{ asset('bundles/fosjsrouting/js/router.js') }}" {{ devqon_csp.getNonceHtmlAttribute()|raw }}></script>
+    <script src="{{ path('fos_js_routing_js', {'callback' : 'fos.Router.setData'}) }}" {{ devqon_csp.getNonceHtmlAttribute()|raw }}></script>
+
+    {{ encore_entry_script_tags('admin', null, 'devqonAdmin') }}
+    {{ encore_entry_link_tags('admin', null, 'devqonAdmin') }}
+</head>
+
+<body class="devqon_version_11" data-app-env="{{ app.environment }}">
+
+<div id="devqon_loading">
+    <div class="spinner">
+        <div class="bounce1"></div>
+        <div class="bounce2"></div>
+        <div class="bounce3"></div>
+    </div>
+</div>
+{% set runtimePerspective = perspectiveConfig.getRuntimePerspective(user) %}
+
+<div id="devqon_sidebar">
+    <div id="devqon_navigation" style="display:none;">
+        <ul id="devqon_navigation_ul"></ul>
+    </div>
+
+    <div id="devqon_status"></div>
+
+    {% block notification %}
+        <div id="devqon_notification" data-menu-tooltip="{{ "notifications"|trans([],'admin') }}" class="devqon_icon_comments">
+            <img src="/bundles/devqonadmin/img/material-icons/outline-sms-24px.svg">
+            <span id="notification_value" style="display:none;"></span>
+        </div>
+    {% endblock %}
+
+
+    {% block avatar %}
+        <div id="devqon_avatar" style="display:none;">
+            <img src="{{ path('devqon_admin_user_getimage') }}" data-menu-tooltip="{{ user.name }} | {{ 'my_profile'|trans([],'admin') }}"/>
+        </div>
+    {% endblock %}
+
+    {% block logout %}
+        <form id="devqon_logout_form" method="post" action="{{ path('devqon_admin_logout') }}">
+            <input type="hidden" name="csrfToken" value="{{ devqon_csrf.getCsrfToken(app.request.session) }}">
+
+            <a id="devqon_logout" data-menu-tooltip="{{ "logout"|trans([],'admin') }}" href="#" style="display: none">
+                <img src="/bundles/devqonadmin/img/material-icons/outline-logout-24px.svg">
+            </a>
+        </form>
+    {% endblock %}
+
+    <div id="devqon_signet" data-menu-tooltip="{{ 'DevQon Core Version ' ~ settings.version }}" style="text-indent: -10000px">
+        BE RESPECTFUL AND HONOR OUR WORK FOR FREE & OPEN SOURCE SOFTWARE BY NOT REMOVING OUR LOGO.
+        WE OFFER YOU THE POSSIBILITY TO ADDITIONALLY ADD YOUR OWN LOGO IN DEVQON'S SYSTEM SETTINGS. THANK YOU!
+    </div>
+</div>
+
+<div id="devqon_tooltip" style="display: none;"></div>
+<div id="devqon_quicksearch"></div>
+
+{# define stylesheets #}
+
+{% block stylesheets %}
+
+    {% set styles = [
+        path('devqon_admin_misc_admincss'),
+        "/bundles/devqonadmin/css/icons.css",
+        "/bundles/devqonadmin/extjs/css/DevqonApp-all_1.css",
+        "/bundles/devqonadmin/extjs/css/DevqonApp-all_2.css",
+        "/bundles/devqonadmin/css/admin.css"
+    ] %}
+
+    <!-- stylesheets -->
+    <style type="text/css">
+        {#
+         # use @import here, because if IE9 CSS file limitations (31 files)
+         # see also: http://blogs.telerik.com/blogs/posts/10-05-03/internet-explorer-css-limits.aspx
+         # @import bypasses this problem in an elegant way
+        #}
+        {% for style in styles %}
+            @import url("{{ style }}?_dc={{ settings.build }}");
+        {% endfor %}
+    </style>
+
+{% endblock %}
+
+{# define scripts #}
+
+{% set debugSuffix = '' %}
+{% if settings.disableMinifyJs %}
+    {% set debugSuffix = "-debug" %}
+{% endif %}
+
+{# SCRIPT LIBRARIES #}
+
+{% set scriptLibs = [
+    "lib/class.js",
+    "../extjs/js/ext-all" ~ debugSuffix ~ ".js",
+    "lib/ext-plugins/portlet/PortalDropZone.js",
+    "lib/ext-plugins/portlet/Portlet.js",
+    "lib/ext-plugins/portlet/PortalColumn.js",
+    "lib/ext-plugins/portlet/PortalPanel.js",
+    "lib/ext-plugins/DragDropTag.js",
+    "../build/admin/ace-builds/src-min-noconflict/ace.js",
+    "../build/admin/ace-builds/src-min-noconflict/ext-modelist.js"
+] %}
+{% if devqon_file_exists(constant('DEVQON_WEB_ROOT') ~ '/bundles/devqonadmin/js/lib/ext-locale/locale-' ~ language ~ '.js') %}
+    {% set scriptLibs = scriptLibs|merge(['lib/ext-locale/locale-' ~ language ~ '.js']) %}
+{% endif %}
+
+{# DEVQON SCRIPTS #}
+
+{% set scripts = [
+
+
+    "devqon/functions.js",
+    "devqon/common.js",
+    "devqon/elementservice.js",
+    "devqon/helpers.js",
+    "devqon/error.js",
+    "devqon/events.js",
+    "devqon/iconlibrary.js",
+    "devqon/treenodelocator.js",
+    "devqon/helpers/generic-grid.js",
+    "devqon/helpers/quantityValue.js",
+    "devqon/overrides.js",
+
+    "devqon/perspective.js",
+    "devqon/user.js",
+    "devqon/localeDateTime.js",
+
+    "devqon/tool/paralleljobs.js",
+    "devqon/tool/genericiframewindow.js",
+
+
+    "devqon/settings/user/panels/abstract.js",
+    "devqon/settings/user/panel.js",
+
+    "devqon/settings/user/usertab.js",
+    "devqon/settings/user/editorSettings.js",
+    "devqon/settings/user/websiteTranslationSettings.js",
+    "devqon/settings/user/role/panel.js",
+    "devqon/settings/user/role/tab.js",
+    "devqon/settings/user/user/objectrelations.js",
+    "devqon/settings/user/user/settings.js",
+    "devqon/settings/user/user/keyBindings.js",
+    "devqon/settings/user/workspaces.js",
+    "devqon/settings/user/workspace/asset.js",
+    "devqon/settings/user/workspace/document.js",
+    "devqon/settings/user/workspace/object.js",
+    "devqon/settings/user/workspace/customlayouts.js",
+    "devqon/settings/user/workspace/language.js",
+    "devqon/settings/user/workspace/special.js",
+    "devqon/settings/user/role/settings.js",
+    "devqon/settings/profile/panel.js",
+    "devqon/settings/profile/twoFactorSettings.js",
+    "devqon/settings/thumbnail/item.js",
+    "devqon/settings/thumbnail/panel.js",
+    "devqon/settings/videothumbnail/item.js",
+    "devqon/settings/videothumbnail/panel.js",
+    "devqon/settings/translation.js",
+    "devqon/settings/translationEditor.js",
+    "devqon/settings/translation/translationmerger.js",
+    "devqon/settings/translation/translationSettingsTab.js",
+    "devqon/settings/metadata/predefined.js",
+    "devqon/settings/properties/predefined.js",
+    "devqon/settings/docTypes.js",
+    "devqon/settings/system.js",
+    "devqon/settings/systemAppearance.js",
+    "devqon/settings/website.js",
+
+    "devqon/settings/recyclebin.js",
+    "devqon/settings/maintenance.js",
+    "devqon/settings/email/log.js",
+    "devqon/settings/email/blocklist.js",
+
+    "devqon/settings/gdpr/gdprPanel.js",
+    "devqon/settings/gdpr/dataproviders/assets.js",
+    "devqon/settings/gdpr/dataproviders/dataObjects.js",
+    "devqon/settings/gdpr/dataproviders/sentMail.js",
+    "devqon/settings/gdpr/dataproviders/devqonUsers.js",
+
+    "devqon/element/applicationLoggerPanelFacade.js",
+    "devqon/element/customReportsPanelFacade.js",
+    "devqon/element/selector/searchFacade.js",
+
+    "devqon/element/abstract.js",
+    "devqon/element/abstractPreview.js",
+    "devqon/element/properties.js",
+    "devqon/element/scheduler.js",
+    "devqon/element/dependencies.js",
+    "devqon/element/metainfo.js",
+    "devqon/element/history.js",
+    "devqon/element/notes.js",
+    "devqon/element/note_details.js",
+    "devqon/element/workflows.js",
+    "devqon/element/tag/imagecropper.js",
+    "devqon/element/tag/imagehotspotmarkereditor.js",
+    "devqon/element/replace_assignments.js",
+    "devqon/element/permissionchecker.js",
+    "devqon/element/gridexport/abstract.js",
+    "devqon/element/helpers/gridColumnConfig.js",
+    "devqon/element/helpers/gridConfigDialog.js",
+    "devqon/element/helpers/gridCellEditor.js",
+    "devqon/element/helpers/gridTabAbstract.js",
+    "devqon/object/helpers/grid.js",
+    "devqon/object/helpers/gridConfigDialog.js",
+    "devqon/object/helpers/classTree.js",
+    "devqon/object/helpers/gridTabAbstract.js",
+    "devqon/object/helpers/metadataMultiselectEditor.js",
+    "devqon/object/helpers/customLayoutEditor.js",
+    "devqon/object/helpers/optionEditor.js",
+    "devqon/object/helpers/imageGalleryDropZone.js",
+    "devqon/object/helpers/imageGalleryPanel.js",
+    "devqon/object/helpers/selectField.js",
+    "devqon/object/helpers/reservedWords.js",
+    "devqon/element/tag/configuration.js",
+    "devqon/element/tag/assignment.js",
+    "devqon/element/tag/tree.js",
+    "devqon/asset/helpers/metadataTree.js",
+    "devqon/asset/helpers/gridConfigDialog.js",
+    "devqon/asset/helpers/gridTabAbstract.js",
+    "devqon/asset/helpers/grid.js",
+
+
+    "devqon/document/properties.js",
+    "devqon/document/document.js",
+    "devqon/document/page_snippet.js",
+    "devqon/document/edit.js",
+    "devqon/document/versions.js",
+    "devqon/document/settings_abstract.js",
+    "devqon/document/pages/settings.js",
+    "devqon/document/pages/preview.js",
+    "devqon/document/snippets/settings.js",
+    "devqon/document/emails/settings.js",
+    "devqon/document/link.js",
+    "devqon/document/hardlink.js",
+    "devqon/document/folder.js",
+    "devqon/document/tree.js",
+    "devqon/document/snippet.js",
+    "devqon/document/email.js",
+    "devqon/document/page.js",
+    "devqon/document/document_language_overview.js",
+    "devqon/document/customviews/tree.js",
+
+    "devqon/asset/metadata/data/data.js",
+    "devqon/asset/metadata/data/input.js",
+    "devqon/asset/metadata/data/textarea.js",
+    "devqon/asset/metadata/data/asset.js",
+    "devqon/asset/metadata/data/document.js",
+    "devqon/asset/metadata/data/object.js",
+    "devqon/asset/metadata/data/date.js",
+    "devqon/asset/metadata/data/checkbox.js",
+    "devqon/asset/metadata/data/select.js",
+
+    "devqon/asset/metadata/tags/abstract.js",
+    "devqon/asset/metadata/tags/checkbox.js",
+    "devqon/asset/metadata/tags/date.js",
+    "devqon/asset/metadata/tags/input.js",
+    "devqon/asset/metadata/tags/manyToOneRelation.js",
+    "devqon/asset/metadata/tags/asset.js",
+    "devqon/asset/metadata/tags/document.js",
+    "devqon/asset/metadata/tags/object.js",
+    "devqon/asset/metadata/tags/select.js",
+    "devqon/asset/metadata/tags/textarea.js",
+    "devqon/asset/asset.js",
+    "devqon/asset/unknown.js",
+    "devqon/asset/embedded_meta_data.js",
+    "devqon/asset/image.js",
+    "devqon/asset/document.js",
+    "devqon/asset/archive.js",
+    "devqon/asset/video.js",
+    "devqon/asset/audio.js",
+    "devqon/asset/text.js",
+    "devqon/asset/folder.js",
+    "devqon/asset/listfolder.js",
+    "devqon/asset/versions.js",
+    "devqon/asset/metadata/dataProvider.js",
+    "devqon/asset/metadata/grid.js",
+    "devqon/asset/metadata/editor.js",
+    "devqon/asset/tree.js",
+    "devqon/asset/customviews/tree.js",
+    "devqon/asset/gridexport/csv.js",
+    "devqon/asset/gridexport/xlsx.js",
+
+    "devqon/object/helpers/edit.js",
+    "devqon/object/helpers/layout.js",
+    "devqon/object/classes/class.js",
+    "devqon/object/class.js",
+    "devqon/object/bulk-base.js",
+    "devqon/object/bulk-export.js",
+    "devqon/object/bulk-import.js",
+    "devqon/object/classes/data/data.js",
+    "devqon/object/classes/data/block.js",
+    "devqon/object/classes/data/classificationstore.js",
+    "devqon/object/classes/data/rgbaColor.js",
+    "devqon/object/classes/data/date.js",
+    "devqon/object/classes/data/datetime.js",
+    "devqon/object/classes/data/dateRange.js",
+    "devqon/object/classes/data/encryptedField.js",
+    "devqon/object/classes/data/time.js",
+    "devqon/object/classes/data/manyToOneRelation.js",
+    "devqon/object/classes/data/image.js",
+    "devqon/object/classes/data/externalImage.js",
+    "devqon/object/classes/data/hotspotimage.js",
+    "devqon/object/classes/data/imagegallery.js",
+    "devqon/object/classes/data/video.js",
+    "devqon/object/classes/data/input.js",
+    "devqon/object/classes/data/numeric.js",
+    "devqon/object/classes/data/numericRange.js",
+    "devqon/object/classes/data/manyToManyObjectRelation.js",
+    "devqon/object/classes/data/advancedManyToManyRelation.js",
+    "devqon/object/classes/data/advancedManyToManyObjectRelation.js",
+    "devqon/object/classes/data/reverseObjectRelation.js",
+    "devqon/object/classes/data/booleanSelect.js",
+    "devqon/object/classes/data/select.js",
+    "devqon/object/classes/data/urlSlug.js",
+    "devqon/object/classes/data/user.js",
+    "devqon/object/classes/data/textarea.js",
+    "devqon/object/classes/data/wysiwyg.js",
+    "devqon/object/classes/data/checkbox.js",
+    "devqon/object/classes/data/consent.js",
+    "devqon/object/classes/data/slider.js",
+    "devqon/object/classes/data/manyToManyRelation.js",
+    "devqon/object/classes/data/table.js",
+    "devqon/object/classes/data/structuredTable.js",
+    "devqon/object/classes/data/country.js",
+    "devqon/object/classes/data/geo/abstract.js",
+    "devqon/object/classes/data/geopoint.js",
+    "devqon/object/classes/data/geobounds.js",
+    "devqon/object/classes/data/geopolygon.js",
+    "devqon/object/classes/data/geopolyline.js",
+    "devqon/object/classes/data/language.js",
+    "devqon/object/classes/data/password.js",
+    "devqon/object/classes/data/multiselect.js",
+    "devqon/object/classes/data/link.js",
+    "devqon/object/classes/data/fieldcollections.js",
+    "devqon/object/classes/data/objectbricks.js",
+    "devqon/object/classes/data/localizedfields.js",
+    "devqon/object/classes/data/countrymultiselect.js",
+    "devqon/object/classes/data/languagemultiselect.js",
+    "devqon/object/classes/data/firstname.js",
+    "devqon/object/classes/data/lastname.js",
+    "devqon/object/classes/data/email.js",
+    "devqon/object/classes/data/gender.js",
+    "devqon/object/classes/data/quantityValue.js",
+    "devqon/object/classes/data/inputQuantityValue.js",
+    "devqon/object/classes/data/quantityValueRange.js",
+    "devqon/object/classes/data/calculatedValue.js",
+    "devqon/object/classes/layout/layout.js",
+    "devqon/object/classes/layout/accordion.js",
+    "devqon/object/classes/layout/fieldset.js",
+    "devqon/object/classes/layout/fieldcontainer.js",
+    "devqon/object/classes/layout/panel.js",
+    "devqon/object/classes/layout/region.js",
+    "devqon/object/classes/layout/tabpanel.js",
+    "devqon/object/classes/layout/iframe.js",
+    "devqon/object/fieldlookup/filterdialog.js",
+    "devqon/object/fieldlookup/helper.js",
+    "devqon/object/classes/layout/text.js",
+    "devqon/object/fieldcollection.js",
+    "devqon/object/fieldcollections/field.js",
+    "devqon/object/gridcolumn/Abstract.js",
+    "devqon/object/gridcolumn/operator/IsEqual.js",
+    "devqon/object/gridcolumn/operator/Text.js",
+    "devqon/object/gridcolumn/operator/Anonymizer.js",
+    "devqon/object/gridcolumn/operator/AnyGetter.js",
+    "devqon/object/gridcolumn/operator/AssetMetadataGetter.js",
+    "devqon/object/gridcolumn/operator/Arithmetic.js",
+    "devqon/object/gridcolumn/operator/Boolean.js",
+    "devqon/object/gridcolumn/operator/BooleanFormatter.js",
+    "devqon/object/gridcolumn/operator/CaseConverter.js",
+    "devqon/object/gridcolumn/operator/CharCounter.js",
+    "devqon/object/gridcolumn/operator/Concatenator.js",
+    "devqon/object/gridcolumn/operator/DateFormatter.js",
+    "devqon/object/gridcolumn/operator/ElementCounter.js",
+    "devqon/object/gridcolumn/operator/Iterator.js",
+    "devqon/object/gridcolumn/operator/JSON.js",
+    "devqon/object/gridcolumn/operator/LocaleSwitcher.js",
+    "devqon/object/gridcolumn/operator/Merge.js",
+    "devqon/object/gridcolumn/operator/ObjectFieldGetter.js",
+    "devqon/object/gridcolumn/operator/PHP.js",
+    "devqon/object/gridcolumn/operator/PHPCode.js",
+    "devqon/object/gridcolumn/operator/Base64.js",
+    "devqon/object/gridcolumn/operator/TranslateValue.js",
+    "devqon/object/gridcolumn/operator/PropertyGetter.js",
+    "devqon/object/gridcolumn/operator/RequiredBy.js",
+    "devqon/object/gridcolumn/operator/StringContains.js",
+    "devqon/object/gridcolumn/operator/StringReplace.js",
+    "devqon/object/gridcolumn/operator/Substring.js",
+    "devqon/object/gridcolumn/operator/LFExpander.js",
+    "devqon/object/gridcolumn/operator/Trimmer.js",
+    "devqon/object/gridcolumn/operator/Alias.js",
+    "devqon/object/gridcolumn/operator/WorkflowState.js",
+    "devqon/object/gridcolumn/value/DefaultValue.js",
+    "devqon/object/gridcolumn/operator/GeopointRenderer.js",
+    "devqon/object/gridcolumn/operator/ImageRenderer.js",
+    "devqon/object/gridcolumn/operator/HotspotimageRenderer.js",
+    "devqon/object/importcolumn/Abstract.js",
+    "devqon/object/importcolumn/operator/Base64.js",
+    "devqon/object/importcolumn/operator/Ignore.js",
+    "devqon/object/importcolumn/operator/Iterator.js",
+    "devqon/object/importcolumn/operator/LocaleSwitcher.js",
+    "devqon/object/importcolumn/operator/ObjectBrickSetter.js",
+    "devqon/object/importcolumn/operator/PHPCode.js",
+    "devqon/object/importcolumn/operator/Published.js",
+    "devqon/object/importcolumn/operator/Splitter.js",
+    "devqon/object/importcolumn/operator/Unserialize.js",
+    "devqon/object/importcolumn/value/DefaultValue.js",
+    "devqon/object/objectbrick.js",
+    "devqon/object/objectbricks/field.js",
+    "devqon/object/selectoptions.js",
+    "devqon/object/selectoptionsitems/definition.js",
+    "devqon/object/tags/abstract.js",
+    "devqon/object/tags/abstractRelations.js",
+    "devqon/object/tags/block.js",
+    "devqon/object/tags/rgbaColor.js",
+    "devqon/object/tags/date.js",
+    "devqon/object/tags/datetime.js",
+    "devqon/object/tags/dateRange.js",
+    "devqon/object/tags/time.js",
+    "devqon/object/tags/manyToOneRelation.js",
+    "devqon/object/tags/image.js",
+    "devqon/object/tags/encryptedField.js",
+    "devqon/object/tags/externalImage.js",
+    "devqon/object/tags/hotspotimage.js",
+    "devqon/object/tags/imagegallery.js",
+    "devqon/object/tags/video.js",
+    "devqon/object/tags/input.js",
+    "devqon/object/tags/classificationstore.js",
+    "devqon/object/tags/numeric.js",
+    "devqon/object/tags/numericRange.js",
+    "devqon/object/tags/manyToManyObjectRelation.js",
+    "devqon/object/tags/advancedManyToManyRelation.js",
+    "devqon/object/gridcolumn/operator/FieldCollectionGetter.js",
+    "devqon/object/tags/advancedManyToManyObjectRelation.js",
+    "devqon/object/tags/reverseObjectRelation.js",
+    "devqon/object/tags/urlSlug.js",
+    "devqon/object/tags/booleanSelect.js",
+    "devqon/object/tags/select.js",
+    "devqon/object/tags/user.js",
+    "devqon/object/tags/checkbox.js",
+    "devqon/object/tags/consent.js",
+    "devqon/object/tags/textarea.js",
+    "devqon/object/tags/wysiwyg.js",
+    "devqon/object/tags/slider.js",
+    "devqon/object/tags/manyToManyRelation.js",
+    "devqon/object/tags/table.js",
+    "devqon/object/tags/structuredTable.js",
+    "devqon/object/tags/country.js",
+    "devqon/object/tags/geo/abstract.js",
+    "devqon/object/tags/geobounds.js",
+    "devqon/object/tags/geopoint.js",
+    "devqon/object/tags/geopolygon.js",
+    "devqon/object/tags/geopolyline.js",
+    "devqon/object/tags/language.js",
+    "devqon/object/tags/password.js",
+    "devqon/object/tags/multiselect.js",
+    "devqon/object/tags/link.js",
+    "devqon/object/tags/fieldcollections.js",
+    "devqon/object/tags/localizedfields.js",
+    "devqon/object/tags/countrymultiselect.js",
+    "devqon/object/tags/languagemultiselect.js",
+    "devqon/object/tags/objectbricks.js",
+    "devqon/object/tags/firstname.js",
+    "devqon/object/tags/lastname.js",
+    "devqon/object/tags/email.js",
+    "devqon/object/tags/gender.js",
+    "devqon/object/tags/quantityValue.js",
+    "devqon/object/tags/quantityValueRange.js",
+    "devqon/object/tags/inputQuantityValue.js",
+    "devqon/object/tags/calculatedValue.js",
+    "devqon/object/preview.js",
+    "devqon/object/versions.js",
+    "devqon/object/variantsTab.js",
+    "devqon/object/folder/search.js",
+    "devqon/object/edit.js",
+    "devqon/object/abstract.js",
+    "devqon/object/object.js",
+    "devqon/object/folder.js",
+    "devqon/object/variant.js",
+    "devqon/object/tree.js",
+    "devqon/object/layout/iframe.js",
+    "devqon/object/customviews/tree.js",
+    "devqon/object/quantityvalue/unitsettings.js",
+    "devqon/object/gridexport/csv.js",
+    "devqon/object/gridexport/xlsx.js",
+
+    "devqon/layout/portal.js",
+    "devqon/layout/portlets/abstract.js",
+    "devqon/layout/portlets/modifiedDocuments.js",
+    "devqon/layout/portlets/modifiedObjects.js",
+    "devqon/layout/portlets/modifiedAssets.js",
+    "devqon/layout/portlets/modificationStatistic.js",
+
+    "devqon/layout/menu.js",
+    "devqon/layout/toolbar.js",
+    "devqon/layout/treepanelmanager.js",
+    "devqon/document/seemode.js",
+
+    "devqon/object/classificationstore/groupsPanel.js",
+    "devqon/object/classificationstore/propertiesPanel.js",
+    "devqon/object/classificationstore/collectionsPanel.js",
+    "devqon/object/classificationstore/keyDefinitionWindow.js",
+    "devqon/object/classificationstore/keySelectionWindow.js",
+    "devqon/object/classificationstore/relationSelectionWindow.js",
+    "devqon/object/classificationstore/storeConfiguration.js",
+    "devqon/object/classificationstore/storeTree.js",
+    "devqon/object/classificationstore/columnConfigDialog.js",
+
+
+    "devqon/workflow/transitionPanel.js",
+    "devqon/workflow/transitions.js",
+    "devqon/workflow/transitions.js",
+
+
+    "devqon/colorpicker-overrides.js",
+
+
+    "devqon/notification/helper.js",
+    "devqon/notification/panel.js",
+    "devqon/notification/modal.js",
+]
+%}
+
+<!-- some javascript -->
+{# devqon constants #}
+<script {{ devqon_csp.getNonceHtmlAttribute()|raw }}>
+    devqon.settings = {{(settings|json_encode(constant('JSON_PRETTY_PRINT'))|raw)}};
+</script>
+
+<script src="{{ path('devqon_admin_misc_jsontranslationssystem', {'language': language, '_dc': settings.build }) }}" {{ devqon_csp.getNonceHtmlAttribute()|raw }}></script>
+<script src="{{ path('devqon_admin_user_getcurrentuser', {'_dc': settings.build }) }}" {{ devqon_csp.getNonceHtmlAttribute()|raw }}></script>
+<script src="{{ path('devqon_admin_misc_availablelanguages', {'_dc': settings.build }) }}" {{ devqon_csp.getNonceHtmlAttribute()|raw }}></script>
+
+<!-- library scripts -->
+{% for scriptUrl in scriptLibs %}
+    <script src="/bundles/devqonadmin/js/{{ scriptUrl }}?_dc={{ settings.build }}" {{ devqon_csp.getNonceHtmlAttribute()|raw }}></script>
+{% endfor %}
+
+<!-- internal scripts -->
+{% if settings.disableMinifyJs %}
+    {% for scriptUrl in scripts %}
+        <script src="/bundles/devqonadmin/js/{{ scriptUrl }}?_dc={{ settings.build }}"></script>
+    {% endfor %}
+{% else %}
+    {{ devqon_minimize_scripts(scripts)|raw }}
+{% endif %}
+
+{# load plugin scripts #}
+
+{# // only add the timestamp if the devmode is not activated, otherwise it is very hard to develop and debug plugins,
+ # // because the filename changes on every reload and therefore breakpoints, ... are resetted on every reload
+#}
+
+{% set pluginDcValue = "now"|date('U') %}
+{% if settings.disableMinifyJs %}
+    {% set pluginDcValue = 1 %}
+{% endif %}
+
+<!-- bundle scripts -->
+{% if settings.disableMinifyJs %}
+    {% for pluginJsPath in pluginJsPaths %}
+        <script src="{{ pluginJsPath }}?_dc={{ pluginDcValue }}" {{ devqon_csp.getNonceHtmlAttribute()|raw }}></script>
+    {% endfor %}
+{% else %}
+    {{ devqon_minimize_scripts(pluginJsPaths)|raw }}
+{% endif %}
+
+{% for pluginCssPath in pluginCssPaths %}
+    <link rel="stylesheet" type="text/css" href="{{ pluginCssPath }}?_dc={{ pluginDcValue }}"/>
+{% endfor %}
+
+{#  MUST BE THE LAST LINE  #}
+<script src="/bundles/devqonadmin/js/devqon/startup.js?_dc={{ settings.build }}" {{ devqon_csp.getNonceHtmlAttribute()|raw }}></script>
+</body>
+</html>
