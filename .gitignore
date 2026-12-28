@@ -14,7 +14,6 @@ Thumbs.db
 
 # composer
 /composer.lock
-/package-lock.json
 /vendor
 
 # PhpStorm / IDEA

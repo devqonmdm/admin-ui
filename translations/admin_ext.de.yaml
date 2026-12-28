@@ -712,4 +712,20 @@ options_provider_type_configure: Configure
 options_provider_type_select_options: Select Options
 options_provider_type_class: Options Provider
 selectoptions: Select Options
+color_icons: "Farbige Icons"
+white_icons: "Weiße Icons"
+twemoji: "Twemoji"
+twemoji_variants: "Twemoji-Varianten"
+select_type_first: "Bitte zuerst einen Typ auswählen"
+icon_tools: "Icon-Werkzeuge"
+flags: "Flaggen"
+mirror: "Spiegeln"
+horizontal: "Horizontal"
+force_process_ICC_profiles: "ICC-Profile immer verarbeiten"
+required_language: "Pflichtsprache"
+rgbaColor: "RGBA-Farbe"
+booleanSelect: "Ja/Nein-Auswahl"
+quantityValue: "Mengenwert"
+inputQuantityValue: "Mengenwert (Texteingabe)"
+calculatedValue: "Berechneter Wert"
 ...

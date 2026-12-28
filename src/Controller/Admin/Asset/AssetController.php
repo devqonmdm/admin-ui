@@ -1987,7 +1987,7 @@ class AssetController extends ElementControllerBase implements KernelControllerE
      */
     public function downloadAsZipAddFilesAction(Request $request): JsonResponse
     {
-        $zipFile = DEVQON_SYSTEM_TEMP_DIRECTORY . '/download-zip-' . $request->get('jobId') . '.zip';
+        $zipFile = DEVQON_SYSTEM_TEMP_DIRECTORY . '/download-zip-' . $this->getZipJobId($request) . '.zip';
         $asset = Asset::getById((int) $request->get('id'));
         $success = false;
 
@@ -2075,7 +2075,7 @@ class AssetController extends ElementControllerBase implements KernelControllerE
         if (!$asset) {
             throw $this->createNotFoundException('Asset not found');
         }
-        $zipFile = DEVQON_SYSTEM_TEMP_DIRECTORY . '/download-zip-' . $request->get('jobId') . '.zip';
+        $zipFile = DEVQON_SYSTEM_TEMP_DIRECTORY . '/download-zip-' . $this->getZipJobId($request) . '.zip';
         $suggestedFilename = $asset->getFilename();
         if (empty($suggestedFilename)) {
             $suggestedFilename = 'assets';
@@ -2157,16 +2157,31 @@ class AssetController extends ElementControllerBase implements KernelControllerE
     }
 
     /**
+     * The job id becomes part of a file name. Only allow the characters that uniqid() creates,
+     * otherwise a request could open files in other folders.
+     */
+    private function getZipJobId(Request $request): string
+    {
+        $jobId = (string) $request->get('jobId');
+        if (!preg_match('/^[a-z0-9]+$/D', $jobId)) {
+            throw $this->createNotFoundException('Unknown job');
+        }
+
+        return $jobId;
+    }
+
+    /**
      * @Route("/import-zip-files", name="devqon_admin_asset_importzipfiles", methods={"POST"})
      */
     public function importZipFilesAction(Request $request, Filesystem $filesystem): JsonResponse
     {
-        $jobId = $request->get('jobId');
+        $jobId = $this->getZipJobId($request);
         $limit = (int)$request->get('limit');
         $offset = (int)$request->get('offset');
         $importAsset = Asset::getById((int) $request->get('parentId'));
         $zipFile = DEVQON_SYSTEM_TEMP_DIRECTORY . '/' . $jobId . '.zip';
-        $tmpDir = DEVQON_SYSTEM_TEMP_DIRECTORY . '/zip-import';
+        // every import has its own folder, so two imports at the same time cannot mix their files
+        $tmpDir = DEVQON_SYSTEM_TEMP_DIRECTORY . '/zip-import-' . $jobId;
 
         if (!is_dir($tmpDir)) {
             $filesystem->mkdir($tmpDir);
@@ -2176,6 +2191,11 @@ class AssetController extends ElementControllerBase implements KernelControllerE
         if ($zip->open($zipFile) === true) {
             for ($i = $offset; $i < ($offset + $limit); $i++) {
                 $path = $zip->getNameIndex($i);
+
+                // A name like "../../.env" would read and delete files outside of the import folder.
+                if ($path === false || in_array('..', preg_split('@[/\\\\]@', $path))) {
+                    continue;
+                }
 
                 if (str_starts_with($path, '__MACOSX/') || str_ends_with($path, '/Thumbs.db') || str_ends_with($path, '/.DS_Store')) {
                     continue;
@@ -2227,6 +2247,7 @@ class AssetController extends ElementControllerBase implements KernelControllerE
 
         if ($request->get('last')) {
             unlink($zipFile);
+            $filesystem->remove($tmpDir);
         }
 
         return $this->adminJson([
