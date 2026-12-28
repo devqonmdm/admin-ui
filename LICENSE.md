@@ -11,4 +11,4 @@ DevQon is an independent project and is not affiliated with or endorsed by the o
 ## Copyright notice
 
 Copyright (c) Pimcore GmbH (http://www.pimcore.org) and its contributors, licensed under the GPLv3.
-Changed by DevQon (https://www.devqon.ch/) since December 2026. This program comes with ABSOLUTELY NO WARRANTY.
+Changed by DevQon (https://www.devqon.ch/) since December 2026.
